@@ -16,6 +16,10 @@
         "minWidth": 360,
         "minHeight": 560,
         "center": true,
+        "preventOverflow": {
+          "width": 48,
+          "height": 96
+        },
         "theme": "Dark",
         "backgroundColor": "#101012",
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,LocalNetworkAccessChecks,LocalNetworkAccessChecksWarn"

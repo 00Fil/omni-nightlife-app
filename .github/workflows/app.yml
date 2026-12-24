@@ -106,7 +106,10 @@ jobs:
           open "$APP"
           sleep 15
           mkdir -p fotografie
-          screencapture -x "fotografie/$SU.png" || echo "::warning::Fotografia non concessa"
+          # Lo schermo del Mac virtuale con macOS 27 non mostra pagine web, nemmeno in Safari: lì basta che l'app resti aperta.
+          if [ "$SU" != xcode-27 ]; then
+            screencapture -x "fotografie/$SU.png" || echo "::warning::Fotografia non concessa"
+          fi
           pgrep -x omni-nightlife
       - name: Rapporto di chiusura
         if: failure()
@@ -123,7 +126,7 @@ jobs:
     name: iPhone e iPad
     # L'App Store accetta soltanto app costruite con Xcode 27, che gira solo su Mac con processore Apple.
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 60
     env:
       ACCOUNT: ${{ secrets.APPLE_API_KEY_P8 != '' }}
     steps:
@@ -135,7 +138,7 @@ jobs:
           node-version: 24
       - name: Rust
         run: |
-          rustup toolchain install "$RUST" --no-self-update --profile minimal --target aarch64-apple-ios --target aarch64-apple-ios-sim
+          rustup toolchain install "$RUST" --no-self-update --profile minimal --target aarch64-apple-ios
           rustup default "$RUST"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -148,21 +151,6 @@ jobs:
           cp src-tauri/icons/ios/*.png src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/
           cp src-tauri/PrivacyInfo.xcprivacy src-tauri/gen/apple/*_iOS/
           xcodegen generate --spec src-tauri/gen/apple/project.yml
-
-      - name: App per il simulatore
-        run: |
-          npm run tauri -- ios build --ci --debug --target aarch64-sim
-          find src-tauri/gen/apple/build/arm64-sim -name PrivacyInfo.xcprivacy | grep .
-      - name: Fotografie
-        id: fotografie
-        continue-on-error: true
-        run: node fotografie.mjs
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: fotografie-iphone
-          path: fotografie
-          if-no-files-found: warn
-          retention-days: 14
 
       - name: App senza firma
         if: env.ACCOUNT != 'true'
@@ -187,6 +175,79 @@ jobs:
           path: src-tauri/gen/apple/build/arm64/*.ipa
           if-no-files-found: error
           retention-days: 14
-      - name: L'app si apre su ogni simulatore
-        if: steps.fotografie.outcome == 'failure'
-        run: exit 1
+
+  simulatore:
+    name: App per i simulatori
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Rust
+        run: |
+          rustup toolchain install "$RUST" --no-self-update --profile minimal --target aarch64-apple-ios-sim
+          rustup default "$RUST"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Progetto Xcode, icone e manifesto della privacy
+        run: |
+          xcodebuild -version
+          npm run tauri -- ios init --ci --skip-targets-install
+          cp src-tauri/icons/ios/*.png src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/
+          cp src-tauri/PrivacyInfo.xcprivacy src-tauri/gen/apple/*_iOS/
+          xcodegen generate --spec src-tauri/gen/apple/project.yml
+
+      - name: App per il simulatore
+        run: |
+          npm run tauri -- ios build --ci --debug --target aarch64-sim
+          find src-tauri/gen/apple/build/arm64-sim -name PrivacyInfo.xcprivacy | grep .
+          # Il pacchetto passa in un archivio: i permessi dei file altrimenti si perdono.
+          tar -czf simulatore.tar.gz -C src-tauri/gen/apple/build/arm64-sim .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulatore
+          path: simulatore.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  schermi:
+    name: Apertura su ${{ matrix.schermo.nome }}
+    needs: simulatore
+    runs-on: xcode-27
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        schermo:
+          - { sigla: iphone, nome: iPhone }
+          - { sigla: iphone-pro-max, nome: iPhone Pro Max }
+          - { sigla: iphone-duo, nome: iPhone Duo }
+          - { sigla: ipad-mini, nome: iPad mini }
+          - { sigla: ipad-pro, nome: iPad Pro }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: simulatore
+      - name: Installa, apre e fotografa
+        env:
+          SIGLA: ${{ matrix.schermo.sigla }}
+        run: |
+          mkdir app
+          tar -xzf simulatore.tar.gz -C app
+          node fotografie.mjs "$SIGLA" app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: fotografie-${{ matrix.schermo.sigla }}
+          path: fotografie
+          if-no-files-found: ignore
+          retention-days: 14
