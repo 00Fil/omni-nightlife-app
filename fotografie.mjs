@@ -46,6 +46,20 @@ const alive = (pid) => {
   }
 }
 
+/** Un pieghevole ha due schermi, e il simulatore vuole sapere quale: allora una fotografia per ciascuno. */
+function photograph(udid) {
+  try {
+    simctl('io', udid, 'screenshot', join(kept, family + '.png'))
+  } catch (problem) {
+    const displays = new Set(
+      [...String(problem.stderr).matchAll(/--display=(\d+)/g)].map(([, number]) => number),
+    )
+    if (!displays.size) throw problem
+    for (const display of displays)
+      simctl('io', udid, 'screenshot', `--display=${display}`, join(kept, `${family}-${display}.png`))
+  }
+}
+
 const devices = Object.entries(JSON.parse(simctl('list', 'devices', 'available', '--json')).devices)
   .filter(([runtime]) => version(runtime))
   .sort(([a], [b]) => version(b) - version(a))
@@ -64,7 +78,7 @@ try {
   const launched = simctl('launch', `--stderr=${join(kept, family + '.txt')}`, udid, id)
   const pid = Number(launched.trim().split(': ').at(-1))
   await wait(25_000)
-  simctl('io', udid, 'screenshot', join(kept, family + '.png'))
+  photograph(udid)
   if (!alive(pid)) throw new Error("l'app si è chiusa da sola")
 } catch (problem) {
   const said = String(problem.stderr || problem.message).trim()
