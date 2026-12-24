@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#101012" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Nightlife" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="/luna-64.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/luna-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Omni Nightlife</title>
+    <style>
+      /* Il telo d'avvio è disegnato prima di ogni script: nessuna pagina a metà, nessun lampo bianco. */
+      .avvio {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(70% 55% at 50% 38%, #17204a 0%, transparent 70%), #101012;
+        transition: translate 0.68s cubic-bezier(0.76, 0, 0.24, 1);
+        animation: avvio-scade 0.6s 8s forwards;
+        touch-action: none;
+      }
+      .avvio.via {
+        translate: 0 -101%;
+        pointer-events: none;
+      }
+      .avvio__centro {
+        display: grid;
+        justify-items: center;
+        gap: 28px;
+        transition:
+          opacity 0.35s ease,
+          scale 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .avvio.via .avvio__centro {
+        opacity: 0;
+        scale: 0.92;
+      }
+      .avvio__luna {
+        width: 76px;
+        height: 76px;
+        animation: avvio-respiro 2.6s ease-in-out infinite;
+      }
+      .avvio__linea {
+        width: 136px;
+        height: 2px;
+        border-radius: 2px;
+        background: #2a2a30;
+        overflow: hidden;
+      }
+      .avvio__linea span {
+        display: block;
+        height: 100%;
+        background: #fafafa;
+        transform-origin: left center;
+        scale: var(--quota, 0.12) 1;
+        transition: scale 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      @keyframes avvio-respiro {
+        50% {
+          scale: 1.06;
+          rotate: -6deg;
+        }
+      }
+      @keyframes avvio-scade {
+        to {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .avvio {
+          display: none;
+        }
+      }
+    </style>
+    <script type="module" crossorigin src="/assets/app-GPM1G5a8.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-B5Qt9EMX.js">
+    <link rel="modulepreload" crossorigin href="/assets/Plus.es-D1m2oeR8.js">
+    <link rel="stylesheet" crossorigin href="/assets/app-BXjjGTBv.css">
+  </head>
+  <body style="margin: 0; background: #101012; color: #fafafa">
+    <div id="avvio" class="avvio" aria-hidden="true">
+      <div class="avvio__centro">
+        <img class="avvio__luna" src="/luna.png" width="76" height="76" alt="" />
+        <span class="avvio__linea"><span></span></span>
+      </div>
+    </div>
+    <noscript>Abilita JavaScript per accedere a Omni Nightlife.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
