@@ -1,0 +1,1 @@
+import{c as t,j as e}from"./Plus.es-D1m2oeR8.js";import"./caratteri-uOd1AKkk.js";import{P as o}from"./pubblica--0QVno8D.js";import"./dati-rIuz_1Oo.js";const m=JSON.parse(document.getElementById("v-dati").textContent);t.hydrateRoot(document.getElementById("pagina"),e.jsx(o,{start:m}));
