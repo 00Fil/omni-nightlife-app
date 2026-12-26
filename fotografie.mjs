@@ -3,9 +3,10 @@
  * chiude da sola, accanto alla fotografia restano il suo registro e il rapporto del sistema.
  */
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, readdirSync, statSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { inflateSync } from 'node:zlib'
 
 const id = 'app.omni.nightlife'
 const kept = resolve('fotografie')
@@ -46,7 +47,17 @@ const alive = (pid) => {
   }
 }
 
-/** Un pieghevole ha due schermi, e il simulatore vuole sapere quale: allora una fotografia per ciascuno. */
+/** Uno schermo spento dà una fotografia di un colore solo: dentro ha una manciata di valori diversi. */
+function blank(path) {
+  const file = readFileSync(path)
+  const parts = []
+  for (let at = 8; at < file.length; at += file.readUInt32BE(at) + 12)
+    if (file.toString('latin1', at + 4, at + 8) === 'IDAT')
+      parts.push(file.subarray(at + 8, at + 8 + file.readUInt32BE(at)))
+  return new Set(inflateSync(Buffer.concat(parts))).size < 9
+}
+
+/** Un pieghevole ha due schermi, e il simulatore vuole sapere quale. Resta la fotografia di quello acceso. */
 function photograph(udid) {
   try {
     simctl('io', udid, 'screenshot', join(kept, family + '.png'))
@@ -55,8 +66,15 @@ function photograph(udid) {
       [...String(problem.stderr).matchAll(/--display=(\d+)/g)].map(([, number]) => number),
     )
     if (!displays.size) throw problem
-    for (const display of displays)
-      simctl('io', udid, 'screenshot', `--display=${display}`, join(kept, `${family}-${display}.png`))
+    const shots = [...displays].map((display) => {
+      const path = join(kept, `${family}-${display}.png`)
+      simctl('io', udid, 'screenshot', `--display=${display}`, path)
+      return path
+    })
+    const on = shots.filter((path) => !blank(path))
+    if (on.length !== 1) return
+    for (const path of shots) if (path !== on[0]) rmSync(path)
+    renameSync(on[0], join(kept, family + '.png'))
   }
 }
 
